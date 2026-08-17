@@ -27,7 +27,6 @@ function DashboardPage() {
     const [searchParams] = useSearchParams();
     const nomProjetUrl = searchParams.get('projet');
     
-    // 👇 RÉCUPÉRATION ET VÉRIFICATION DU RÔLE 👇
     const utilisateurConnecte = JSON.parse(localStorage.getItem('utilisateurSGTM')) || { nom_complet: "Invité", role: "ingenieur" };
     const roleDynamique = utilisateurConnecte.role ? utilisateurConnecte.role.toLowerCase() : "";
     const estChef = roleDynamique.includes('chef');
@@ -50,6 +49,8 @@ function DashboardPage() {
     const [fichierSync, setFichierSync] = useState(null);
     const [uploadEnCours, setUploadEnCours] = useState(false);
     const [nomProjetSync, setNomProjetSync] = useState(""); 
+
+    const [vueActive, setVueActive] = useState("tableau");
 
     const fetchDocuments = () => {
         setChargement(true);
@@ -159,6 +160,75 @@ function DashboardPage() {
         { name: 'Terminé', value: termine, color: '#10b981' }   
     ];
 
+    // 👇 FONCTION DU PLANNER AVEC LA DATE AJOUTÉE 👇
+    const renderColonnePlanner = (titre, docsColonne, couleur) => (
+        <div className="col-md-4">
+            <div className="rounded p-3 shadow-sm" style={{ backgroundColor: '#f1f5f9', height: '100%', minHeight: '500px' }}>
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="fw-bold mb-0" style={{ color: '#334155' }}>
+                        <span className="me-2 d-inline-block rounded-circle" style={{ width: '10px', height: '10px', backgroundColor: couleur }}></span>
+                        {titre}
+                    </h6>
+                    <span className="badge bg-white text-dark shadow-sm">{docsColonne.length}</span>
+                </div>
+                
+                <div className="d-flex flex-column gap-3">
+                    {docsColonne.map((doc) => (
+                        <div key={doc.id} className="card border-0 shadow-sm" style={{ borderRadius: '8px', borderLeft: `4px solid ${couleur}` }}>
+                            <div className="card-body p-3">
+                                <div className="d-flex justify-content-between mb-2 flex-wrap gap-1">
+                                    <span className="badge rounded-pill bg-light text-secondary border" style={{ fontSize: '0.7rem' }}>
+                                        {doc.categorie || "General"}
+                                    </span>
+                                    {/* AFFICHE LA DATE SI ELLE EXISTE */}
+                                    {doc.date_livraison && (
+                                        <span className="badge bg-light text-dark border" style={{ fontSize: '0.7rem' }}>
+                                            📅 {doc.date_livraison}
+                                        </span>
+                                    )}
+                                    {doc.revision && String(doc.revision).trim() !== '0' && (
+                                        <span className="badge bg-danger" style={{ fontSize: '0.7rem' }}>Rev: {doc.revision}</span>
+                                    )}
+                                </div>
+                                <h6 className="fw-bold text-dark mb-1" style={{ fontSize: '0.9rem' }}>{doc.numero_doc}</h6>
+                                <p className="text-muted small mb-3 text-truncate" style={{ fontSize: '0.8rem' }} title={doc.titre_doc}>
+                                    {doc.titre_doc}
+                                </p>
+                                
+                                <div className="mt-auto">
+                                    {estChef ? (
+                                        <select 
+                                            className="form-select form-select-sm fw-semibold shadow-none border-0 bg-light" 
+                                            style={{ cursor: 'pointer', fontSize: '0.8rem' }}
+                                            value={doc.assigne_a || ""}
+                                            onChange={(e) => handleAssignation(doc.id, e.target.value)}
+                                        >
+                                            <option value="">+ Assigner</option>
+                                            {equipe.map((membre) => (
+                                                <option key={membre.id} value={membre.nom_complet}>
+                                                    {membre.nom_complet}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <span className="fw-semibold text-secondary" style={{ fontSize: '0.8rem' }}>
+                                            {doc.assigne_a && doc.assigne_a !== "Non assigné" ? `👤 ${doc.assigne_a}` : "En attente"}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                    {docsColonne.length === 0 && (
+                        <div className="text-center text-muted p-4 small border border-dashed rounded" style={{ borderColor: '#cbd5e1' }}>
+                            Aucun document
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+
     return (
         <div className="container-fluid p-0 vh-100 d-flex" style={{ backgroundColor: '#f4f7f6' }}>
             
@@ -186,7 +256,6 @@ function DashboardPage() {
                         </div>
                         
                         <div className="d-flex gap-3 align-items-center">
-                            {/* 👇 RÉSERVÉ UNIQUEMENT AUX CHEFS 👇 */}
                             {estChef && (
                                 <button 
                                     className="btn fw-bold shadow-sm text-white d-flex align-items-center gap-2"
@@ -205,7 +274,6 @@ function DashboardPage() {
 
                     {!chargement && totalDocs > 0 && (
                         <div className="row mb-5 g-4">
-                            
                             <div className="col-md-4">
                                 <div className="card shadow-sm h-100" style={{ borderRadius: '12px', backgroundColor: fondTicketSGTM, border: `2px solid ${bordureTicketSGTM}` }}>
                                     <div className="card-body p-4 text-center">
@@ -214,18 +282,8 @@ function DashboardPage() {
                                         <div style={{ height: '220px', width: '100%' }}>
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <PieChart margin={{ top: 0, right: 0, bottom: 20, left: 0 }}>
-                                                    <Pie
-                                                        data={donneesGraphique}
-                                                        cx="50%"
-                                                        cy="45%" 
-                                                        innerRadius={55}
-                                                        outerRadius={75}
-                                                        paddingAngle={5}
-                                                        dataKey="value"
-                                                    >
-                                                        {donneesGraphique.map((entry, index) => (
-                                                            <Cell key={`cell-${index}`} fill={entry.color} />
-                                                        ))}
+                                                    <Pie data={donneesGraphique} cx="50%" cy="45%" innerRadius={55} outerRadius={75} paddingAngle={5} dataKey="value">
+                                                        {donneesGraphique.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                                                     </Pie>
                                                     <Tooltip />
                                                     <Legend verticalAlign="bottom" height={20} iconType="circle" wrapperStyle={{ bottom: 0 }}/>
@@ -235,7 +293,6 @@ function DashboardPage() {
                                     </div>
                                 </div>
                             </div>
-
                             <div className="col-md-4">
                                 <div className="card shadow-sm h-100" style={{ borderRadius: '12px', backgroundColor: fondTicketSGTM, border: `2px solid ${bordureTicketSGTM}` }}>
                                     <div className="card-body p-4 d-flex flex-column justify-content-center">
@@ -251,19 +308,11 @@ function DashboardPage() {
                                     </div>
                                 </div>
                             </div>
-
                             <div className="col-md-4">
-                                <div className="card shadow-sm h-100" style={{ 
-                                    borderRadius: '12px', 
-                                    backgroundColor: enRevision > 0 ? '#fef2f2' : fondTicketSGTM, 
-                                    border: enRevision > 0 ? '2px solid #fecaca' : `2px solid ${bordureTicketSGTM}` 
-                                }}>
+                                <div className="card shadow-sm h-100" style={{ borderRadius: '12px', backgroundColor: enRevision > 0 ? '#fef2f2' : fondTicketSGTM, border: enRevision > 0 ? '2px solid #fecaca' : `2px solid ${bordureTicketSGTM}` }}>
                                     <div className="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
-                                        <h6 className="text-uppercase fw-bold mb-4 small" style={{ color: enRevision > 0 ? '#ef4444' : '#b45309' }}>
-                                            Indice de Qualité
-                                        </h6>
-                                        <div className="rounded-circle d-flex align-items-center justify-content-center mb-3 shadow-sm" 
-                                             style={{ width: '80px', height: '80px', backgroundColor: enRevision > 0 ? '#ef4444' : '#10b981', color: 'white' }}>
+                                        <h6 className="text-uppercase fw-bold mb-4 small" style={{ color: enRevision > 0 ? '#ef4444' : '#b45309' }}>Indice de Qualité</h6>
+                                        <div className="rounded-circle d-flex align-items-center justify-content-center mb-3 shadow-sm" style={{ width: '80px', height: '80px', backgroundColor: enRevision > 0 ? '#ef4444' : '#10b981', color: 'white' }}>
                                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="currentColor" viewBox="0 0 16 16">
                                                 {enRevision > 0 ? (
                                                     <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
@@ -281,7 +330,6 @@ function DashboardPage() {
                                     </div>
                                 </div>
                             </div>
-                            
                         </div>
                     )}
 
@@ -293,7 +341,26 @@ function DashboardPage() {
                             </h5>
                             
                             <div className="d-flex align-items-center gap-3 flex-wrap">
-                                {/* 👇 BARRE DE RECHERCHE PROFESSIONNELLE AMÉLIORÉE 👇 */}
+                                
+                                <div className="btn-group shadow-sm me-2" role="group">
+                                    <button 
+                                        type="button" 
+                                        className={`btn btn-sm ${vueActive === 'tableau' ? 'btn-dark' : 'btn-outline-secondary bg-white'}`}
+                                        onClick={() => setVueActive('tableau')}
+                                        title="Vue Tableau"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm15 2h-4v3h4V4zm0 4h-4v3h4V8zm0 4h-4v3h3a1 1 0 0 0 1-1v-2zm-5 3v-3H6v3h4zm-5 0v-3H1v2a1 1 0 0 0 1 1h3zm-4-4h4V8H1v3zm0-4h4V4H1v3zm5-3v3h4V4H6zm4 4H6v3h4V8z"/></svg>
+                                    </button>
+                                    <button 
+                                        type="button" 
+                                        className={`btn btn-sm ${vueActive === 'planner' ? 'btn-dark' : 'btn-outline-secondary bg-white'}`}
+                                        onClick={() => setVueActive('planner')}
+                                        title="Vue Planner (Kanban)"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3zm4 1v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1zm4 0v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1zm-8 0v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1z"/></svg>
+                                    </button>
+                                </div>
+
                                 <div className="input-group shadow-sm" style={{ width: '320px', borderRadius: '10px', overflow: 'hidden', backgroundColor: '#ffffff', border: '1px solid #cbd5e1' }}>
                                     <span className="input-group-text bg-transparent border-0 ps-3">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#64748b" viewBox="0 0 16 16">
@@ -309,14 +376,7 @@ function DashboardPage() {
                                         style={{ fontSize: '0.9rem' }}
                                     />
                                     {termeRecherche && (
-                                        <button 
-                                            className="btn border-0 bg-transparent text-muted px-2" 
-                                            type="button" 
-                                            onClick={() => setTermeRecherche("")}
-                                            title="Effacer la recherche"
-                                        >
-                                            ✕
-                                        </button>
+                                        <button className="btn border-0 bg-transparent text-muted px-2" type="button" onClick={() => setTermeRecherche("")}>✕</button>
                                     )}
                                 </div>
 
@@ -328,9 +388,7 @@ function DashboardPage() {
                                         onChange={(e) => setCategorieFiltre(e.target.value)}
                                     >
                                         <option value="Toutes">Catégories</option>
-                                        {categoriesUniques.map((cat, index) => (
-                                            <option key={index} value={cat}>{cat}</option>
-                                        ))}
+                                        {categoriesUniques.map((cat, index) => <option key={index} value={cat}>{cat}</option>)}
                                     </select>
                                 </div>
 
@@ -342,9 +400,7 @@ function DashboardPage() {
                                         onChange={(e) => setStatutFiltre(e.target.value)}
                                     >
                                         <option value="Tous">Statuts</option>
-                                        {statutsUniques.map((statut, index) => (
-                                            <option key={index} value={statut}>{statut}</option>
-                                        ))}
+                                        {statutsUniques.map((statut, index) => <option key={index} value={statut}>{statut}</option>)}
                                     </select>
                                 </div>
                             </div>
@@ -355,15 +411,15 @@ function DashboardPage() {
                                 <div className="spinner-border text-warning mb-3" role="status"></div>
                                 <div>Chargement sécurisé des données...</div>
                             </div>
-                        ) : (
-                            <div className="table-responsive">
+                        ) : vueActive === 'tableau' ? (
+                            <div className="table-responsive mt-3">
                                 <table className="table align-middle bg-white rounded shadow-sm">
                                     <thead>
                                         <tr style={{ borderBottom: `2px solid ${couleurSGTM}` }}>
                                             <th className="small text-uppercase fw-bold py-3 px-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412', borderTopLeftRadius: '8px' }}>ID</th>
                                             <th className="small text-uppercase fw-bold py-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412' }}>Nom du Document</th>
                                             <th className="small text-uppercase fw-bold py-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412' }}>Catégorie</th> 
-                                            <th className="small text-uppercase fw-bold py-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412' }}>VERSION</th>
+                                            <th className="small text-uppercase fw-bold py-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412' }}>Date Prévue</th> 
                                             <th className="small text-uppercase fw-bold py-3" style={{ backgroundColor: '#fffaf3', color: '#9a3412' }}>Statut</th>
                                             <th className="small text-uppercase fw-bold py-3 px-4" style={{ backgroundColor: '#fffaf3', color: '#9a3412', borderTopRightRadius: '8px', width: '250px' }}>Assigné à</th>
                                         </tr>
@@ -371,67 +427,53 @@ function DashboardPage() {
                                     <tbody>
                                         {documentsFiltres.length > 0 ? (
                                             documentsFiltres.map((doc, index) => (
-                                                <tr key={doc.id} style={{ transition: 'all 0.2s', borderBottom: '1px solid #f1f5f9' }}
-                                                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#fafafa'}
-                                                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                                >
+                                                <tr key={doc.id} style={{ transition: 'all 0.2s', borderBottom: '1px solid #f1f5f9' }} onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#fafafa'} onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
                                                     <td className="fw-bold px-3" style={{ color: couleurSGTM }}>#{index + 1}</td>
-                                                    <td className="fw-semibold" style={{ color: '#1e293b' }}>{doc.numero_doc || doc.titre_doc}</td>
-                                                    <td>
-                                                        <span className="badge rounded-pill" style={{ ...getCategorieStyle(), padding: '0.45em 0.85em' }}>
-                                                            {doc.categorie || "Non définie"}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="badge bg-light text-dark border me-1">v{doc.version || '1'}</span>
+                                                    <td className="fw-semibold" style={{ color: '#1e293b' }}>
+                                                        {doc.numero_doc || doc.titre_doc}
                                                         {doc.revision && String(doc.revision).trim() !== '0' && String(doc.revision).trim() !== '' && (
-                                                            <span className="badge text-danger" style={{ border: '1px solid #fca5a5', backgroundColor: '#fef2f2' }}>
-                                                                Rév: {doc.revision}
-                                                            </span>
+                                                            <span className="ms-2 badge text-danger" style={{ border: '1px solid #fca5a5', backgroundColor: '#fef2f2', fontSize: '0.65rem' }}>Rév: {doc.revision}</span>
                                                         )}
                                                     </td>
                                                     <td>
-                                                        <span className="badge rounded-pill" style={{ ...getStatutStyle(doc.statut_interne), padding: '0.45em 0.85em' }}>
-                                                            {doc.statut_interne || "À faire"}
-                                                        </span>
+                                                        <span className="badge rounded-pill" style={{ ...getCategorieStyle(), padding: '0.45em 0.85em' }}>{doc.categorie || "Non définie"}</span>
+                                                    </td>
+                                                    <td className="text-muted small fw-medium">
+                                                        {doc.date_livraison ? `📅 ${doc.date_livraison}` : "--"}
+                                                    </td>
+                                                    <td>
+                                                        <span className="badge rounded-pill" style={{ ...getStatutStyle(doc.statut_interne), padding: '0.45em 0.85em' }}>{doc.statut_interne || "À faire"}</span>
                                                     </td>
                                                     <td className="px-4">
-                                                        {/* 👇 VUE RÉSERVÉE AU CHEF POUR MODIFIER, LECTURE SEULE POUR LE RESTE 👇 */}
                                                         {estChef ? (
                                                             <select 
                                                                 className="form-select form-select-sm fw-semibold shadow-none" 
-                                                                style={{ 
-                                                                    borderColor: doc.assigne_a && doc.assigne_a !== "Non assigné" ? '#198754' : '#dee2e6',
-                                                                    backgroundColor: doc.assigne_a && doc.assigne_a !== "Non assigné" ? '#f8fff9' : '#ffffff',
-                                                                    cursor: 'pointer'
-                                                                }}
+                                                                style={{ borderColor: doc.assigne_a && doc.assigne_a !== "Non assigné" ? '#198754' : '#dee2e6', backgroundColor: doc.assigne_a && doc.assigne_a !== "Non assigné" ? '#f8fff9' : '#ffffff', cursor: 'pointer' }}
                                                                 value={doc.assigne_a || ""}
                                                                 onChange={(e) => handleAssignation(doc.id, e.target.value)}
                                                             >
                                                                 <option value="">-- Non assigné --</option>
-                                                                {equipe.map((membre) => (
-                                                                    <option key={membre.id} value={membre.nom_complet}>
-                                                                        {membre.nom_complet} ({membre.role ? membre.role.toUpperCase() : ''})
-                                                                    </option>
-                                                                ))}
+                                                                {equipe.map((membre) => <option key={membre.id} value={membre.nom_complet}>{membre.nom_complet} ({membre.role ? membre.role.toUpperCase() : ''})</option>)}
                                                             </select>
                                                         ) : (
-                                                            <span className="fw-semibold text-secondary small">
-                                                                {doc.assigne_a && doc.assigne_a !== "Non assigné" ? `👤 ${doc.assigne_a}` : "En attente d'assignation"}
-                                                            </span>
+                                                            <span className="fw-semibold text-secondary small">{doc.assigne_a && doc.assigne_a !== "Non assigné" ? `👤 ${doc.assigne_a}` : "En attente d'assignation"}</span>
                                                         )}
                                                     </td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
-                                                <td colSpan="6" className="text-center text-muted py-5">
-                                                    Aucun document ne correspond à vos filtres.
-                                                </td>
+                                                <td colSpan="6" className="text-center text-muted py-5">Aucun document ne correspond à vos filtres.</td>
                                             </tr>
                                         )}
                                     </tbody>
                                 </table>
+                            </div>
+                        ) : (
+                            <div className="row g-4 mt-1">
+                                {renderColonnePlanner("À faire", documentsFiltres.filter(d => d.statut_interne === "À faire" || !d.statut_interne), "#ef4444")}
+                                {renderColonnePlanner("En cours d'étude", documentsFiltres.filter(d => d.statut_interne === "En cours d'étude"), "#3b82f6")}
+                                {renderColonnePlanner("Terminé", documentsFiltres.filter(d => d.statut_interne === "Terminé"), "#10b981")}
                             </div>
                         )}
                     </div>
@@ -453,31 +495,14 @@ function DashboardPage() {
                                 <form onSubmit={handleSynchronisation}>
                                     <div className="mb-3">
                                         <label className="form-label fw-bold">Nom du Projet</label>
-                                        <input 
-                                            type="text" 
-                                            className="form-control" 
-                                            value={nomProjetSync}
-                                            onChange={(e) => setNomProjetSync(e.target.value)}
-                                            required
-                                        />
+                                        <input type="text" className="form-control" value={nomProjetSync} onChange={(e) => setNomProjetSync(e.target.value)} required />
                                     </div>
                                     <div className="mb-4">
                                         <label className="form-label fw-bold">Fichier Excel (.xlsx)</label>
-                                        <input 
-                                            type="file" 
-                                            className="form-control" 
-                                            accept=".xlsx, .xls"
-                                            onChange={(e) => setFichierSync(e.target.files[0])}
-                                            required
-                                        />
+                                        <input type="file" className="form-control" accept=".xlsx, .xls" onChange={(e) => setFichierSync(e.target.files[0])} required />
                                     </div>
                                     <div className="d-grid mt-4">
-                                        <button 
-                                            type="submit" 
-                                            className="btn text-white fw-bold py-2" 
-                                            style={{ backgroundColor: couleurSGTM, borderRadius: '8px' }}
-                                            disabled={uploadEnCours || !fichierSync}
-                                        >
+                                        <button type="submit" className="btn text-white fw-bold py-2" style={{ backgroundColor: couleurSGTM, borderRadius: '8px' }} disabled={uploadEnCours || !fichierSync}>
                                             {uploadEnCours ? "Synchronisation en cours..." : "Mettre à jour les documents"}
                                         </button>
                                     </div>

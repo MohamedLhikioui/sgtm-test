@@ -342,8 +342,24 @@ function ProjectsPage() {
                                             required
                                         />
                                     </div>
+                                    
+                                    {/* 👇 LE BOUTON DE TÉLÉCHARGEMENT INTÉGRÉ 👇 */}
                                     <div className="mb-4">
-                                        <label className="form-label fw-semibold">Fichier de base (Excel)</label>
+                                        <div className="d-flex justify-content-between align-items-center mb-2">
+                                            <label className="form-label fw-semibold mb-0">Fichier de base (Excel)</label>
+                                            <a 
+                                                href="http://127.0.0.1:8000/download-template" 
+                                                download="Template_SGTM.xlsx"
+                                                className="btn btn-sm text-success border-success bg-white d-flex align-items-center gap-1 shadow-sm fw-bold"
+                                                title="Télécharger le modèle Excel vierge"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                                </svg>
+                                                Télécharger Modèle
+                                            </a>
+                                        </div>
                                         <input 
                                             type="file" 
                                             className="form-control" 
@@ -351,7 +367,9 @@ function ProjectsPage() {
                                             onChange={(e) => setFichier(e.target.files[0])}
                                             required
                                         />
+                                        <small className="text-muted mt-1 d-block">Remplissez le modèle Excel vierge puis importez-le ici.</small>
                                     </div>
+
                                     <div className="d-grid mt-4">
                                         <button type="submit" className="btn text-white fw-bold py-2" style={{ backgroundColor: couleurSGTM, borderRadius: '8px' }} disabled={uploadEnCours}>
                                             {uploadEnCours ? "Création..." : "Créer et Importer"}
