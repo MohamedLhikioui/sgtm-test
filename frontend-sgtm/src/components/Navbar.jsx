@@ -15,7 +15,7 @@ function Navbar() {
     return (
         <div className="d-flex justify-content-end align-items-center px-5 py-3 bg-white border-bottom shadow-sm" style={{ height: '70px' }}>
             <div 
-                className="d-flex align-items-center gap-3 cursor-pointer" 
+                className="d-flex align-items-center gap-3" 
                 style={{ cursor: 'pointer' }}
                 onClick={() => navigate('/profil')}
                 title="Voir mon profil"

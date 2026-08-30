@@ -76,7 +76,6 @@ function AlertesPage() {
         }
     };
 
-    // 👇 FONCTION CLEF : Marque le message comme lu et met à jour l'interface en temps réel
     const handleLireMessage = async (msg) => {
         setMessageALire(msg);
         
@@ -116,7 +115,8 @@ function AlertesPage() {
     return (
         <div className="container-fluid p-0 vh-100 d-flex" style={{ backgroundColor: '#f4f7f6' }}>
             
-            <Sidebar actif="alertes" variante="complet" role={roleDynamique} />
+            {/* 👇 ICI : variante="simple" force le masquage des boutons 👇 */}
+            <Sidebar actif="alertes" variante="simple" role={roleDynamique} />
             
             <div className="flex-grow-1 d-flex flex-column h-100 overflow-hidden bg-transparent">
                 

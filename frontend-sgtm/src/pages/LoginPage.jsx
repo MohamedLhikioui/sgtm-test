@@ -1,46 +1,33 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios'; // 👈 On importe axios pour parler à Python
+import axios from 'axios'; 
 
 function LoginPage() {
-    // 1. Les états pour stocker ce que l'utilisateur tape
     const [email, setEmail] = useState('');
     const [motDePasse, setMotDePasse] = useState('');
-    const [erreur, setErreur] = useState(''); // Pour afficher les erreurs
+    const [erreur, setErreur] = useState(''); 
     
     const navigate = useNavigate();
     const couleurSGTM = "#E79D24";
 
-    // 2. La fonction qui se déclenche quand on clique sur "Se connecter"
     const handleLogin = async (e) => {
         e.preventDefault();
-        setErreur(''); // On efface les anciennes erreurs
+        setErreur(''); 
 
         try {
-            // On frappe à la porte de notre API Python
-            const reponse = await axios.post('http://localhost:8000/login', {
+            const reponse = await axios.post('http://127.0.0.1:8000/login', {
                 email: email,
                 mot_de_passe: motDePasse
             });
 
-            // Si Python dit OUI, on récupère le badge (les données de l'utilisateur)
             const utilisateur = reponse.data;
-
-            // On sauvegarde l'utilisateur dans la mémoire du navigateur
             localStorage.setItem('utilisateurSGTM', JSON.stringify(utilisateur));
 
-            // On l'envoie sur la bonne page selon son métier !
-            if (utilisateur.role === 'chef') {
-                navigate('/projets');
-            } if (utilisateur.role === 'chef') {
-                navigate('/projets'); // Le chef va sur le portefeuille projets
-            } else {
-                navigate('/mon-espace'); // TOUS les autres (ingénieur, technicien, etc.) vont ici
-            }
-            
+            // 👇 MODIFICATION : TOUT LE MONDE VA SUR LA PAGE DES PROJETS MAINTENANT 👇
+            // Les restrictions d'affichage se feront directement sur cette page
+            navigate('/projets'); 
 
         } catch (error) {
-            // Si Python dit NON (erreur 401)
             setErreur("Email ou mot de passe incorrect. Veuillez réessayer.");
             console.error("Erreur de connexion:", error);
         }
@@ -49,8 +36,6 @@ function LoginPage() {
     return (
         <div className="container-fluid vh-100 p-0"> 
             <div className="row g-0 h-100">
-                
-                {/* --- CÔTÉ GAUCHE : La photo de chantier --- */}
                 <div className="col-md-7 d-none d-md-block" style={{
                     backgroundImage: 'url("/btp.jfif")', 
                     backgroundSize: 'cover', 
@@ -59,7 +44,6 @@ function LoginPage() {
                 }}>
                 </div>
 
-                {/* --- CÔTÉ DROIT : Le Formulaire SGTM --- */}
                 <div className="col-md-5 d-flex justify-content-center align-items-center bg-white">
                     <div className="card shadow-none p-4" style={{ width: '100%', maxWidth: '400px', border: 'none' }}>
                         
@@ -75,8 +59,6 @@ function LoginPage() {
                         </div>
                         
                         <form onSubmit={handleLogin}>
-                            
-                            {/* Affichage de l'erreur si elle existe */}
                             {erreur && (
                                 <div className="alert alert-danger py-2 text-center fw-bold" role="alert">
                                     {erreur}
@@ -115,7 +97,6 @@ function LoginPage() {
                         </form>
                     </div>
                 </div>
-
             </div>
         </div>
     );

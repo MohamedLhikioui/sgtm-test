@@ -10,7 +10,7 @@ def nettoyer_valeur(valeur):
     return str(valeur)
 
 print("1. Lancement de l'extraction Excel...")
-fichier_excel = 'SDS SPH-PSA.xlsx'
+fichier_excel = 'data/SDS SPH-PSA.xlsx'
 donnees_propres = extraire_donnees_sgtm(fichier_excel)
 
 print(f"2. {len(donnees_propres)} documents nettoyés prêts pour l'insertion.")
